@@ -178,7 +178,7 @@ module.exports.categories = {
     ]
   },
   documents: {
-    title: "Legal Notice, Affidavit, Agreement & Rent Agreement Drafting in Jalandhar",
+    title: "Legal Notice & Agreement Drafting in Jalandhar",
     h1: "Legal Notice & Document Drafting",
     intro: "Professionally drafted legal notices, replies, affidavits, Power of Attorney, agreements, rent agreements, MOUs, name change and record correction.",
     searches: ["legal notice kaise bhejein", "legal notice ka jawab", "affidavit kaise banwayein", "rent agreement Jalandhar", "power of attorney kaise banti hai", "name change gazette Punjab"],
@@ -256,7 +256,7 @@ module.exports.categories = {
     ]
   },
   others: {
-    title: "Education, Medical Negligence & Municipal Matters | Lawyer in Jalandhar",
+    title: "Medical Negligence & Education Lawyer in Jalandhar",
     h1: "Other Specialised Legal Areas",
     intro: "Education disputes, medical negligence, environmental complaints, municipal and building matters, and election disputes.",
     searches: ["fees refund nahi mil rahi", "degree rok li college ne", "doctor ki laaparwahi case", "municipal notice building", "sealing / demolition notice"],

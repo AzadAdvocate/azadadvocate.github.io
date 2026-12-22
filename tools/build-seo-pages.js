@@ -34,6 +34,34 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const wa = (t) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(t)}`;
 const short = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(" ", n)) + "…");
 
+// Google shows roughly the first 60 characters of a title and 155 of a description.
+const TITLE_MAX = 60;
+const DESC_MAX = 155;
+const pageTitle = (t) => {
+  const main = t.split(" | ")[0];
+  const options = [`${main} | Adv. ${SITE.name}`, `${main} | Adv. Rafiq Azad`];
+  return options.find((o) => o.length <= TITLE_MAX) || main;
+};
+const pageDescription = (intro) => {
+  const tail = ` ${SITE.title} ${SITE.name}, Jalandhar.`;
+  return short(intro, DESC_MAX - tail.length - 1) + tail;
+};
+// Picture shown when a link is shared on WhatsApp, Facebook, etc.
+const SHARE_IMAGE = BASE + "assets/img/share-card.png";
+const shareTags = (title, description, url) => `<!-- AUTO:SHARE -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="${esc(SITE.title + " " + SITE.name)}">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:image" content="${SHARE_IMAGE}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${esc(`${SITE.title} ${SITE.name}, ${SITE.chamber}, ${SITE.court}, Jalandhar`)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /AUTO:SHARE -->`;
+
 const ADDRESS = {
   "@type": "PostalAddress",
   streetAddress: `${SITE.chamber}, ${SITE.court}`,
@@ -57,7 +85,7 @@ function businessLd(extra) {
       closes: "23:59"
     }],
     knowsLanguage: ["hi", "pa", "en"],
-    image: BASE + "assets/img/favicon.svg"
+    image: SHARE_IMAGE
   };
   if (SITE.googleBusiness) o.sameAs = [SITE.googleBusiness];
   return Object.assign(o, extra || {});
@@ -74,11 +102,7 @@ function head({ title, description, url }) {
   <meta name="description" content="${esc(description)}">
   <meta name="theme-color" content="#0b1f3a">
   <link rel="canonical" href="${url}">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="${esc(title)}">
-  <meta property="og:description" content="${esc(description)}">
-  <meta property="og:url" content="${url}">
-  <meta property="og:locale" content="en_IN">
+  ${shareTags(title, description, url)}
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -90,8 +114,8 @@ function head({ title, description, url }) {
 // ---- landing page ----
 function landingPage(p) {
   const url = BASE + p.slug + ".html";
-  const fullTitle = `${p.title} – Adv. ${SITE.name}`;
-  const description = `${short(p.intro, 140)} Adv. ${SITE.name}, ${SITE.court}, Jalandhar. Call ${SITE.phoneDisplay}.`;
+  const fullTitle = pageTitle(p.title);
+  const description = pageDescription(p.intro);
   const askMsg = `Hello Advocate ${SITE.name}, I need legal help regarding ${p.name}.`;
 
   const ld = {
@@ -282,8 +306,8 @@ function draftingPage() {
   const slug = "drafting";
   const url = BASE + slug + ".html";
   const total = DRAFT.reduce((n, g) => n + g.items.length, 0);
-  const title = "Legal Drafting in Jalandhar | Agreements, Deeds, Affidavits, Notices & Contracts – Adv. " + SITE.name;
-  const description = `Get ${total}+ legal documents drafted: rent agreement, sale deed, will, power of attorney, affidavits, legal notices, partnership deed, contracts and court petitions. One click on WhatsApp. ${SITE.court}, Jalandhar. ${SITE.phoneDisplay}.`;
+  const title = pageTitle("Legal Drafting in Jalandhar");
+  const description = pageDescription(`${total}+ documents: agreements, deeds, wills, affidavits, legal notices, contracts and court petitions.`);
   const msg = (name, group) => `Hello Advocate ${SITE.name}, I want to get this document drafted: ${name} (${group}). Please tell me what details and documents are needed.`;
   const searches = ["rent agreement Jalandhar", "agreement draft karwana hai", "affidavit kaise banwayein", "will kaise likhwayein", "legal notice bhejna hai", "partnership deed banwani hai", "power of attorney kaise banwayein", "sale deed draft", "contract drafting lawyer", "एग्रीमेंट ड्राफ्टिंग जालंधर"];
   const faqs = [
@@ -491,6 +515,12 @@ for (const f of MAIN) {
   const tag = `<link rel="canonical" href="${url}">`;
   if (/<link rel="canonical"[^>]*>/.test(html)) html = html.replace(/<link rel="canonical"[^>]*>/, tag);
   else html = html.replace(/(<meta name="theme-color"[^>]*>)/, `$1\n  ${tag}`);
+  // share tags reuse the page's own title and description
+  const raw = (re) => (html.match(re) || [, ""])[1].replace(/&amp;/g, "&");
+  const share = shareTags(raw(/<title>(.*?)<\/title>/), raw(/<meta name="description" content="(.*?)"/), url);
+  html = html.replace(/\n  <meta property="og:[^>]*>(?![\s\S]*<!-- \/AUTO:SHARE -->)/g, "");
+  if (html.includes("<!-- AUTO:SHARE -->")) html = html.replace(/<!-- AUTO:SHARE -->[\s\S]*?<!-- \/AUTO:SHARE -->/, () => share);
+  else html = html.replace(tag, () => `${tag}\n  ${share}`);
   write(f, html);
 }
 
